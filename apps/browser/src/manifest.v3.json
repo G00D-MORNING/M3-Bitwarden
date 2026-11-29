@@ -62,6 +62,7 @@
     "webNavigation",
     "webRequest",
     "webRequestAuthProvider",
+    "declarativeNetRequest",
     "notifications"
   ],
   "__firefox__permissions": [

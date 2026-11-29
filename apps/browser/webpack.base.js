@@ -144,6 +144,8 @@ module.exports.buildConfig = function buildConfig(params) {
         // Optional self-hosted server applied on first install (M3 Bitwarden builds).
         M3B_SERVER_URL: JSON.stringify(process.env.M3B_SERVER_URL ?? ""),
         M3B_WEB_VAULT_URL: JSON.stringify(process.env.M3B_WEB_VAULT_URL ?? ""),
+        // Device key for the server's Cloudflare rule (instead of a client certificate).
+        M3B_DEVICE_KEY: JSON.stringify(process.env.M3B_DEVICE_KEY ?? ""),
       },
     }),
     new webpack.EnvironmentPlugin({
