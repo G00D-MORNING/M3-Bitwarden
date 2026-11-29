@@ -70,6 +70,7 @@ final class VaultService: NSObject, ObservableObject {
     }
 
     private var writeQueue: Task<Void, Never>?
+    private var lastWriteFailed = false
     /// Local folder id -> server id, for folders created in this session.
     private var folderIds: [String: String] = [:]
 
@@ -237,6 +238,9 @@ final class VaultService: NSObject, ObservableObject {
     }
 
     func signOut() {
+        // The Proton session belongs to this account too. The app signs it out at Proton and
+        // erases it; the extension has no Proton backend and only erases it.
+        if let proton = ProtonAuthenticator.shared.backend { proton.disconnect() } else { SecureStore.delete(.protonSession) }
         lock()
         SecureStore.delete(.tokens)
         SecureStore.delete(.account)
@@ -465,6 +469,13 @@ final class VaultService: NSObject, ObservableObject {
     }
 
     /// Runs uploads one after another, so a new folder exists before an item is moved into it.
+    /// Waits until every queued upload has finished; false if the last one failed. The AutoFill
+    /// extension calls this before telling iOS a password was saved (iOS ends it right after).
+    func waitForWrites() async -> Bool {
+        await writeQueue?.value
+        return !lastWriteFailed
+    }
+
     private func enqueue(_ work: @escaping @MainActor () async -> Void) {
         let previous = writeQueue
         writeQueue = Task { @MainActor in
@@ -656,7 +667,8 @@ extension VaultService: VaultBackend {
 
     /// Encrypts the change with the SDK and uploads it; the next sync replaces the optimistic copy.
     private func write(item: VaultItem, isNew: Bool) async {
-        guard let client else { return }
+        guard let client else { lastWriteFailed = true; return }
+        lastWriteFailed = false
         do {
             let localId = item.id.hasPrefix(Self.localPrefix) ? item.id : nil
             let serverId = localId.flatMap { VaultSession.shared.serverIdFor(localId: $0) } ?? (localId == nil ? item.id : nil)
@@ -676,9 +688,31 @@ extension VaultService: VaultBackend {
             }
             try await sync()
         } catch {
+            lastWriteFailed = true
             VaultSession.shared.message = "Speichern fehlgeschlagen: \(error.localizedDescription)"
             await syncQuietly()
         }
+    }
+}
+
+// MARK: - Sealing
+
+extension VaultService {
+    /// Encrypts a small secret with the vault's user key (the SDK's folder-name encryption), so it
+    /// is as protected at rest as the vault itself. Nil while the vault is locked.
+    func seal(_ text: String) -> String? { client.flatMap { Self.seal(text, with: $0) } }
+
+    /// Opens what [seal] made; nil while the vault is locked or for another account's key.
+    func unseal(_ sealed: String) -> String? { client.flatMap { Self.unseal(sealed, with: $0) } }
+
+    nonisolated static func seal(_ text: String, with client: Client) -> String? {
+        try? client.vault().folders().encrypt(folder: FolderView(id: nil, name: text, revisionDate: Date())).name
+    }
+
+    nonisolated static func unseal(_ sealed: String, with client: Client) -> String? {
+        // The SDK answers with an empty name, not an error, for what it cannot decrypt.
+        let opened = (try? client.vault().folders().decryptList(folders: [BitwardenSdk.Folder(id: nil, name: sealed, revisionDate: Date())]))?.first?.name
+        return opened?.isEmpty == false ? opened : nil
     }
 }
 

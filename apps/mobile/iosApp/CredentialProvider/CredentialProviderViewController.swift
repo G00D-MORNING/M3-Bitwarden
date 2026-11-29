@@ -200,6 +200,81 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         extensionContext.completeExtensionConfigurationRequest()
     }
 
+    // MARK: Saving and suggesting passwords (iOS 26.2+)
+
+    /// "Strong password" in sign-up and change-password fields: generated here, following the
+    /// site's password rules. Saving happens through the save request that follows.
+    @available(iOS 26.2, *)
+    override func performWithoutUserInteraction(generatePasswordsRequest request: ASGeneratePasswordsRequest) {
+        let rules = request.passwordFieldPasswordRules ?? request.passwordRulesFromQuirks
+        let strong = ASGeneratedPassword(kind: .strong, value: bridge.generatePassword(rules: rules))
+        extensionContext.completeGeneratePasswordRequest(results: [strong], completionHandler: nil)
+    }
+
+    /// Silent only when nothing needs asking: the vault is open in this process and the login is
+    /// new (Apple's recommendation). Updates and locked vaults go through the confirmation sheet.
+    @available(iOS 26.2, *)
+    override func performWithoutUserInteractionIfPossible(savePasswordRequest request: ASSavePasswordRequest) {
+        let generated = request.event == .generatedPasswordFilled
+        guard bridge.isUnlocked else {
+            // A generated password that was only filled in: the form's submit sends another request.
+            if generated { return extensionContext.completeSavePasswordRequest(completionHandler: nil) }
+            return needsUser()
+        }
+        let plan = planSave(request)
+        switch plan.kind {
+        case "nothing":
+            extensionContext.completeSavePasswordRequest(completionHandler: nil)
+        case "new" where request.event != .userInitiated:
+            Task { @MainActor in
+                _ = await self.save(plan, request)
+                self.extensionContext.completeSavePasswordRequest(completionHandler: nil)
+            }
+        default:
+            if generated { return extensionContext.completeSavePasswordRequest(completionHandler: nil) }
+            needsUser()
+        }
+    }
+
+    @available(iOS 26.2, *)
+    override func prepareInterface(for request: ASSavePasswordRequest) {
+        identifiers = [request.serviceIdentifier.identifier]
+        host(ExtensionRoot(mode: .password, identifiers: identifiers, singleId: "save", bridge: bridge, onDone: { _ in self.cancel() }) { ok in
+            guard ok else { return self.cancel() }
+            let plan = self.planSave(request)
+            if plan.kind == "nothing" { return self.extensionContext.completeSavePasswordRequest(completionHandler: nil) }
+            self.hostView(SavePasswordView(plan: plan, onSave: {
+                guard await self.save(plan, request) else { return "Speichern hat nicht geklappt. Ist die Verbindung zum Server da?" }
+                self.extensionContext.completeSavePasswordRequest(completionHandler: nil)
+                return nil
+            }, onCancel: { self.cancel() }))
+        })
+    }
+
+    @available(iOS 26.2, *)
+    private func planSave(_ request: ASSavePasswordRequest) -> ProviderSave {
+        bridge.planSave(
+            identifier: request.serviceIdentifier.identifier,
+            username: request.credential.user,
+            password: request.credential.password,
+            generated: request.passwordKind != nil
+        )
+    }
+
+    /// Applies [plan] and waits for the upload; iOS ends the extension right after completing.
+    @available(iOS 26.2, *)
+    @MainActor
+    private func save(_ plan: ProviderSave, _ request: ASSavePasswordRequest) async -> Bool {
+        guard bridge.applySave(plan: plan, identifier: request.serviceIdentifier.identifier,
+                               password: request.credential.password, title: request.title) != nil
+        else { return false }
+        return await VaultService.shared.waitForWrites()
+    }
+
+    private func needsUser() {
+        extensionContext.cancelRequest(withError: NSError(domain: ASExtensionErrorDomain, code: ASExtensionError.userInteractionRequired.rawValue))
+    }
+
     // MARK: UI
 
     private func present(mode: ExtensionRoot.Mode) {

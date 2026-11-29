@@ -45,6 +45,7 @@
 		E12590D1B14C94887DF2400E /* M3Style.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA62F236FEA5922EF54FECF /* M3Style.swift */; };
 		EAE4434DDEE51F25FF568580 /* CredentialProviderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CF7319B0B1B79ECBD28DBC5 /* CredentialProviderViewController.swift */; };
 		F812574272111B444D9429A1 /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33EC2B29BB186BCB3FC35D0 /* Glass.swift */; };
+		FD196E04DF78C4243AD78BFA /* SavePasswordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52C76411AD3D89955EA8BF73 /* SavePasswordView.swift */; };
 		FFF93642A27B8411D7A8E6BE /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2925723D1B4AC9FBF45C9F3F /* RootView.swift */; };
 /* End PBXBuildFile section */
 
@@ -83,6 +84,7 @@
 		3220B74EC95087BBEF30D4AE /* VaultwardenModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultwardenModels.swift; sourceTree = "<group>"; };
 		3A42123E6C7757FBD7982F9D /* GlassChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassChrome.swift; sourceTree = "<group>"; };
 		4D5FF9DF5C14447E13AE1541 /* VaultService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultService.swift; sourceTree = "<group>"; };
+		52C76411AD3D89955EA8BF73 /* SavePasswordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavePasswordView.swift; sourceTree = "<group>"; };
 		57DCC9120F96BAECFFA8B9C0 /* VaultwardenAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultwardenAPI.swift; sourceTree = "<group>"; };
 		668CECA83ACC03A83C85A623 /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
 		719926556306ACCE69D2BB13 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
@@ -197,6 +199,7 @@
 				1CF7319B0B1B79ECBD28DBC5 /* CredentialProviderViewController.swift */,
 				86285ABA69759A7CFB3EABB0 /* Info.plist */,
 				0FC9A475B34114BCD24CB80C /* PickerView.swift */,
+				52C76411AD3D89955EA8BF73 /* SavePasswordView.swift */,
 			);
 			path = CredentialProvider;
 			sourceTree = "<group>";
@@ -381,6 +384,7 @@
 				E12590D1B14C94887DF2400E /* M3Style.swift in Sources */,
 				7DFD0CFB8FF7E07EF9B33B0D /* Passkeys.swift in Sources */,
 				AFD7929DFE3EC678282E2190 /* PickerView.swift in Sources */,
+				FD196E04DF78C4243AD78BFA /* SavePasswordView.swift in Sources */,
 				64B9E3456FA90B6146FB1FB2 /* SdkMapping.swift in Sources */,
 				CF16823F77D141867E415BC4 /* SecureStore.swift in Sources */,
 				83E563CF953715229E786636 /* VaultService.swift in Sources */,

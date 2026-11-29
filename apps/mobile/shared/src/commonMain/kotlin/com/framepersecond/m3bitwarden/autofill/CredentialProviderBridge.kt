@@ -6,7 +6,12 @@ import com.framepersecond.m3bitwarden.autofill.match.CredentialKind
 import com.framepersecond.m3bitwarden.autofill.match.FillTarget
 import com.framepersecond.m3bitwarden.autofill.match.LearnedLink
 import com.framepersecond.m3bitwarden.autofill.match.MatchEngine
+import com.framepersecond.m3bitwarden.autofill.classify.FormIntent
+import com.framepersecond.m3bitwarden.autofill.suggest.SaveDecision
+import com.framepersecond.m3bitwarden.autofill.suggest.Submitted
 import com.framepersecond.m3bitwarden.autofill.suggest.Suggester
+import com.framepersecond.m3bitwarden.generator.PasswordGenerator
+import com.framepersecond.m3bitwarden.generator.PasswordOptions
 import com.framepersecond.m3bitwarden.autofill.url.UrlInfo
 import com.framepersecond.m3bitwarden.data.VaultSession
 
@@ -27,6 +32,13 @@ data class ProviderRow(
  * [rank]: higher is suggested first; the login picked most recently for a site wins.
  */
 data class ProviderIdentity(val domain: String, val user: String, val recordId: String, val rank: Int = 0, val hasTotp: Boolean = false)
+
+/**
+ * What to do with a password iOS offers to save (iOS 26.2+ save requests), decided like the
+ * Android save sheet: [kind] is "nothing", "new", "update" (existing login [itemId]) or "link"
+ * (the same login already exists for another site; the site is added to it).
+ */
+data class ProviderSave(val kind: String, val itemId: String?, val itemName: String, val username: String, val domain: String)
 
 /** Offer shown after a manual pick: "use this login for <domain> from now on?". */
 data class ProviderLinkOffer(val itemId: String, val domain: String, val uri: String)
@@ -83,6 +95,58 @@ object CredentialProviderBridge {
         val result = MatchEngine(equivalentDomains, learnedLinks = vault.learnedLinks()).match(target, listOf(cred))
         val s = Suggester(vault.dismissed()).afterFill(cred, target, result) ?: return null
         return ProviderLinkOffer(id, s.domain ?: return null, s.uriToAdd)
+    }
+
+    // MARK: Saving and generating (iOS 26.2+)
+
+    /** Decides what saving [username]/[password] for [identifier] means (see [ProviderSave]). */
+    fun planSave(identifier: String, username: String?, password: String, generated: Boolean): ProviderSave {
+        val target = targetFor(identifier)
+        val domain = target?.webDomain?.let { UrlInfo.parse("https://$it")?.registrableDomain ?: it } ?: identifier
+        if (target == null) return ProviderSave("nothing", null, "", username.orEmpty(), domain)
+        val creds = vault.credentials().filter { it.kind == CredentialKind.Login }
+        val result = MatchEngine(equivalentDomains, learnedLinks = vault.learnedLinks()).match(target, creds)
+        val intent = if (generated) FormIntent.Signup else FormIntent.Unknown
+        val d = Suggester(emptySet()).afterSubmit(Submitted(username, password, intent), target, result, creds, vault::passwordEquals)
+        return when (d) {
+            SaveDecision.Nothing -> ProviderSave("nothing", null, "", username.orEmpty(), domain)
+            is SaveDecision.SaveNew -> ProviderSave("new", null, domain.replaceFirstChar { it.uppercase() }, d.username, domain)
+            is SaveDecision.UpdatePassword -> ProviderSave("update", d.credential.id, d.credential.name, d.credential.username, domain)
+            is SaveDecision.LinkExisting -> ProviderSave("link", d.suggestion.credential.id, d.suggestion.credential.name, d.suggestion.credential.username, domain)
+        }
+    }
+
+    /**
+     * Carries out [plan] (the item is uploaded by the backend); returns the login's id.
+     * [title] is the page title iOS passes, used as the name of a new login when present.
+     */
+    fun applySave(plan: ProviderSave, identifier: String, password: String, title: String?): String? = when (plan.kind) {
+        "new" -> {
+            val uri = if (identifier.contains("://")) identifier else "https://${plan.domain}"
+            val name = title?.trim()?.takeIf { it.isNotEmpty() && it.length <= 60 } ?: plan.itemName
+            vault.saveNew(name, plan.username, password, uri)
+        }
+        "update" -> plan.itemId?.also { vault.updatePassword(it, password) }
+        "link" -> plan.itemId?.also { id ->
+            vault.addUri(id, if (identifier.contains("://")) identifier else "https://${plan.domain}")
+            vault.addLearnedLink(LearnedLink(id, domain = plan.domain))
+        }
+        else -> null
+    }
+
+    /**
+     * A strong password for a sign-up form. [rules] is the site's `passwordrules` attribute
+     * ("minlength: 8; maxlength: 16; required: lower; ..."); length and symbols follow it.
+     */
+    fun generatePassword(rules: String?): String {
+        val r = rules?.lowercase().orEmpty()
+        fun num(key: String) = Regex("$key\\s*:\\s*(\\d+)").find(r)?.groupValues?.get(1)?.toIntOrNull()
+        val max = num("maxlength")
+        val min = num("minlength") ?: 0
+        val length = maxOf(min, minOf(max ?: 20, 20)).coerceAtLeast(minOf(max ?: 12, 12))
+        // Symbols unless the rules list allowed characters without any special ones.
+        val restricted = r.contains("allowed") && !r.contains("special") && !r.contains("[")
+        return PasswordGenerator.password(PasswordOptions(length = length, symbols = !restricted, avoidAmbiguous = true))
     }
 
     fun acceptLink(offer: ProviderLinkOffer) {
