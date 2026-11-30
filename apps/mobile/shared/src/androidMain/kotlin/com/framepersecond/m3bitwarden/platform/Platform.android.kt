@@ -94,6 +94,8 @@ actual fun openUrl(url: String) {
     runCatching { AndroidPlatform.context.startActivity(intent) }
 }
 
+actual val isOneUiDevice: Boolean = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+
 actual fun shareText(text: String) {
     val send = android.content.Intent(android.content.Intent.ACTION_SEND)
         .setType("text/plain")

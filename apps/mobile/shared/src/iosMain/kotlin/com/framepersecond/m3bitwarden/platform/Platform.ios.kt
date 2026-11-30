@@ -93,6 +93,8 @@ actual fun openUrl(url: String) {
     UIApplication.sharedApplication.openURL(target, options = emptyMap<Any?, Any>(), completionHandler = null)
 }
 
+actual val isOneUiDevice: Boolean = false
+
 actual fun shareText(text: String) {
     val sheet = platform.UIKit.UIActivityViewController(activityItems = listOf(text), applicationActivities = null)
     var top = UIApplication.sharedApplication.keyWindow?.rootViewController ?: return

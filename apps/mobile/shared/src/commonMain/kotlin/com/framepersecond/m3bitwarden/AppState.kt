@@ -142,6 +142,11 @@ class AppState(val vault: VaultRepository = VaultSession.repository) {
     var selectedTab by mutableStateOf(MainTab.Vault)
     val backStack = mutableStateListOf<Route>()
 
+    /** Wide windows (tablets): the list keeps its place and items open in a pane beside it. */
+    var twoPane by mutableStateOf(false)
+    /** The item shown in that pane; null shows an empty pane. */
+    var paneItemId by mutableStateOf<String?>(null)
+
     // State that should survive opening an item and coming back.
     var query by mutableStateOf("")
     var filter by mutableStateOf(VaultFilter.All)
@@ -172,6 +177,7 @@ class AppState(val vault: VaultRepository = VaultSession.repository) {
 
     fun reset() {
         backStack.clear()
+        paneItemId = null
         selectedTab = MainTab.Vault
         query = ""
         filter = VaultFilter.All
@@ -182,7 +188,35 @@ class AppState(val vault: VaultRepository = VaultSession.repository) {
     /** Opens an item page; [from] names the tile its emblem grows out of. */
     fun openItem(id: String, from: String) {
         heroSource = from
+        if (twoPane && backStack.isEmpty() && selectedTab == MainTab.Vault) {
+            paneItemId = id
+            return
+        }
         open(Route.Detail(id))
+    }
+
+    fun selectTab(tab: MainTab) {
+        if (tab == selectedTab) chromeCompact = false
+        selectedTab = tab
+    }
+
+    /**
+     * The window changed width (rotation, split screen, resizing): an item shown in the pane
+     * becomes a full page on narrow windows, and a lone item page goes back into the pane.
+     */
+    fun adaptTo(twoPaneNow: Boolean) {
+        if (twoPaneNow == twoPane) return
+        twoPane = twoPaneNow
+        if (!twoPaneNow) {
+            paneItemId?.let { id -> if (backStack.isEmpty()) backStack.add(Route.Detail(id)) }
+            paneItemId = null
+        } else {
+            val only = backStack.singleOrNull() as? Route.Detail
+            if (only != null && selectedTab == MainTab.Vault) {
+                backStack.clear()
+                paneItemId = only.id
+            }
+        }
     }
 
     fun open(route: Route) {
@@ -190,7 +224,11 @@ class AppState(val vault: VaultRepository = VaultSession.repository) {
     }
 
     fun back(): Boolean {
-        if (backStack.isEmpty()) return false
+        if (backStack.isEmpty()) {
+            if (paneItemId == null) return false
+            paneItemId = null
+            return true
+        }
         backStack.removeAt(backStack.lastIndex)
         return true
     }

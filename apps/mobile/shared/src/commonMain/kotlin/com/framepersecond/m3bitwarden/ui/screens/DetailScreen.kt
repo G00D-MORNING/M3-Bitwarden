@@ -458,8 +458,8 @@ private fun Toolbar(item: VaultItem, state: AppState, modifier: Modifier) {
     }
     val edit = { if (item.editable) state.open(Route.Edit(item.id, item.type)) }
 
-    if (NativeChrome.enabled) {
-        // iOS 26+: drawn as a Liquid Glass toolbar by the app.
+    if (NativeChrome.enabled && !com.framepersecond.m3bitwarden.ui.LocalInPane.current) {
+        // iOS 26+: drawn as a Liquid Glass toolbar by the app (not in the tablet pane).
         PublishNativeToolbar(
             actions = actions.mapIndexed { i, a -> ChromeAction("a$i", a.label, a.symbol, a.enabled) },
             primary = if (item.editable) ChromeAction("edit", "Bearbeiten", "pencil") else null,

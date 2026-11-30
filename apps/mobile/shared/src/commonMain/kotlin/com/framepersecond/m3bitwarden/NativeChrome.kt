@@ -46,6 +46,20 @@ data class ChromeSnapshot(
 object NativeChrome {
     var enabled: Boolean = false
 
+    /**
+     * Space the native bars take on iPad (points): a glass sidebar on the leading edge in wide
+     * windows, a tab bar on top in portrait. Compose keeps its content clear of them.
+     */
+    var leadingInset by mutableStateOf(0f)
+        private set
+    var topInset by mutableStateOf(0f)
+        private set
+
+    fun setInsets(leading: Float, top: Float) {
+        leadingInset = leading
+        topInset = top
+    }
+
     /** Called on the main thread whenever the snapshot changes. */
     var onChange: ((ChromeSnapshot) -> Unit)? = null
 

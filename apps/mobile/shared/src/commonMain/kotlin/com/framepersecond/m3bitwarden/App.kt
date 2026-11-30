@@ -20,6 +20,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -48,6 +54,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,7 +71,15 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.framepersecond.m3bitwarden.data.ItemType
 import com.framepersecond.m3bitwarden.data.VaultSession
+import com.framepersecond.m3bitwarden.platform.isOneUiDevice
+import com.framepersecond.m3bitwarden.ui.DetailPane
+import com.framepersecond.m3bitwarden.ui.LocalInPane
+import com.framepersecond.m3bitwarden.ui.LocalWindowClass
+import com.framepersecond.m3bitwarden.ui.OneUiSidePanel
+import com.framepersecond.m3bitwarden.ui.SideRail
+import com.framepersecond.m3bitwarden.ui.WindowClass
 import com.framepersecond.m3bitwarden.platform.PlatformBackHandler
 import com.framepersecond.m3bitwarden.platform.rememberClipboardWriter
 import com.framepersecond.m3bitwarden.ui.LocalCopy
@@ -153,13 +168,16 @@ private fun VaultApp(platformSettings: @Composable () -> Unit) {
         state.snackbar.showSnackbar(message)
     }
 
-    PlatformBackHandler(enabled = state.backStack.isNotEmpty() || state.selectedTab != MainTab.Vault) {
+    PlatformBackHandler(enabled = state.backStack.isNotEmpty() || state.paneItemId != null || state.selectedTab != MainTab.Vault) {
         if (!state.back()) state.selectedTab = MainTab.Vault
     }
 
     if (NativeChrome.enabled) NativeChromeBridge(state)
 
-    CompositionLocalProvider(LocalCopy provides copy) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val windowClass = WindowClass.of(maxWidth)
+    LaunchedEffect(windowClass) { state.adaptTo(windowClass >= WindowClass.Expanded) }
+    CompositionLocalProvider(LocalCopy provides copy, LocalWindowClass provides windowClass) {
         Scaffold(
             snackbarHost = {
                 // Above the floating bars.
@@ -195,6 +213,7 @@ private fun VaultApp(platformSettings: @Composable () -> Unit) {
                 }
             }
         }
+    }
     }
 }
 
@@ -242,22 +261,47 @@ private fun Tabs(state: AppState, platformSettings: @Composable () -> Unit) {
             }
         }
     }
+    val windowClass = LocalWindowClass.current
+    val compact = windowClass == WindowClass.Compact
+    val oneUi = isOneUiDevice
+    val newItem = { type: ItemType -> state.open(Route.Edit(null, type)) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer).nestedScroll(hideOnScroll)) {
         val insets = WindowInsets.safeDrawing.asPaddingValues()
         val padding = PaddingValues(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding())
-        AnimatedContent(
-            state.selectedTab,
-            transitionSpec = {
-                // M3 fade-through: the old tab fades out quickly, the new one grows in.
-                (fadeIn(tween(210, delayMillis = 90)) + scaleIn(tween(210, delayMillis = 90), initialScale = 0.94f)) togetherWith fadeOut(tween(90))
-            },
-            label = "tab",
-        ) { tab ->
-            when (tab) {
-                MainTab.Vault -> VaultScreen(state, padding)
-                MainTab.Codes -> com.framepersecond.m3bitwarden.ui.screens.CodesScreen(state, padding)
-                MainTab.Generator -> GeneratorScreen(state, padding)
-                MainTab.Settings -> SettingsScreen(state, padding, platformSettings)
+        Row(Modifier.fillMaxSize().padding(start = NativeChrome.leadingInset.dp, top = NativeChrome.topInset.dp)) {
+            // Tablets without native bars (Android): navigation moves to the side.
+            if (!compact && !NativeChrome.enabled) {
+                val navPadding = Modifier.padding(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding())
+                if (oneUi) OneUiSidePanel(state, newItem, navPadding) else SideRail(state, wide = windowClass == WindowClass.Large, onNew = newItem, modifier = navPadding)
+            }
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                AnimatedContent(
+                    state.selectedTab,
+                    transitionSpec = {
+                        // M3 fade-through: the old tab fades out quickly, the new one grows in.
+                        (fadeIn(tween(210, delayMillis = 90)) + scaleIn(tween(210, delayMillis = 90), initialScale = 0.94f)) togetherWith fadeOut(tween(90))
+                    },
+                    label = "tab",
+                ) { tab ->
+                    when (tab) {
+                        MainTab.Vault -> if (state.twoPane) {
+                            Row(Modifier.fillMaxSize()) {
+                                Box(Modifier.width(if (windowClass == WindowClass.Large) 420.dp else 380.dp).fillMaxHeight()) { VaultScreen(state, padding) }
+                                DetailPane(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)), oneUi) {
+                                    val id = state.paneItemId
+                                    if (id == null) EmptyPane() else key(id) {
+                                        CompositionLocalProvider(LocalInPane provides true, LocalRouteScope provides null) { DetailScreen(state, id) }
+                                    }
+                                }
+                            }
+                        } else {
+                            VaultScreen(state, padding)
+                        }
+                        MainTab.Codes -> Readable(compact) { com.framepersecond.m3bitwarden.ui.screens.CodesScreen(state, padding) }
+                        MainTab.Generator -> Readable(compact) { GeneratorScreen(state, padding) }
+                        MainTab.Settings -> Readable(compact) { SettingsScreen(state, padding, platformSettings) }
+                    }
+                }
             }
         }
         // Content scrolls under the status bar: fade it out there instead of cutting through the clock.
@@ -269,7 +313,7 @@ private fun Tabs(state: AppState, platformSettings: @Composable () -> Unit) {
                 .height(insets.calculateTopPadding() + 20.dp)
                 .background(Brush.verticalGradient(0f to scrim, 0.6f to scrim.copy(alpha = 0.92f), 1f to Color.Transparent)),
         )
-        if (!NativeChrome.enabled) {
+        if (!NativeChrome.enabled && compact) {
             AnimatedVisibility(
                 visible = !state.chromeCompact,
                 enter = slideInVertically(spring(dampingRatio = 0.7f, stiffness = 420f)) { it * 2 } + fadeIn(),
@@ -279,6 +323,34 @@ private fun Tabs(state: AppState, platformSettings: @Composable () -> Unit) {
                 FloatingNav(state)
             }
         }
+    }
+}
+
+/** On wide windows, forms and lists keep a readable width in the middle. */
+@Composable
+private fun Readable(compact: Boolean, content: @Composable () -> Unit) {
+    if (compact) return content()
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = 760.dp).fillMaxHeight()) { content() }
+    }
+}
+
+/** The item pane before anything is picked. */
+@Composable
+private fun EmptyPane() {
+    Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        SpinningShape(MaterialShapes.Flower, MaterialTheme.colorScheme.secondaryContainer, 120.dp, busy = false) {
+            Icon(Symbols.ShieldLock, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(44.dp))
+        }
+        Spacer(Modifier.height(20.dp))
+        Text("Wähle einen Eintrag", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Er öffnet sich hier, die Liste bleibt stehen.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -305,7 +377,7 @@ private fun FloatingNav(state: AppState) {
                         .height(48.dp)
                         .clip(RoundedCornerShape(50))
                         .background(pill)
-                        .clickable { state.selectedTab = tab }
+                        .clickable { state.selectTab(tab) }
                         .animateContentSize(spring(dampingRatio = 0.65f, stiffness = 420f))
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,

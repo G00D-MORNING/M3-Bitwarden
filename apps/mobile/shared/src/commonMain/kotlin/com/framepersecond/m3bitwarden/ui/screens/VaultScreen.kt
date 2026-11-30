@@ -244,7 +244,8 @@ fun VaultScreen(state: AppState, contentPadding: PaddingValues) {
             }
         }
 
-        if (!NativeChrome.enabled) {
+        // Tablets have the new-item button in the side navigation.
+        if (!NativeChrome.enabled && com.framepersecond.m3bitwarden.ui.LocalWindowClass.current == com.framepersecond.m3bitwarden.ui.WindowClass.Compact) {
             // Follows the navigation bar down when it tucks away.
             val lift by animateDpAsState(if (state.chromeCompact) 16.dp else 88.dp, spring(dampingRatio = 0.7f, stiffness = 400f))
             FloatingActionButtonMenu(
@@ -628,12 +629,17 @@ private fun VaultRow(item: VaultItem, subtitle: String, index: Int, count: Int, 
     val top by animateDpAsState(if (pressed) 28.dp else if (index == 0) 24.dp else 4.dp, cornerSpring)
     val bottom by animateDpAsState(if (pressed) 28.dp else if (index == count - 1) 24.dp else 4.dp, cornerSpring)
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, spring(dampingRatio = 0.6f, stiffness = 500f))
+    // Tablets: the item open in the pane beside the list stays marked.
+    val selected = state.twoPane && state.paneItemId == item.id
+    val rowColor by androidx.compose.animation.animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+    )
     Row(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .fillMaxWidth()
             .clip(RoundedCornerShape(top, top, bottom, bottom))
-            .background(MaterialTheme.colorScheme.surface)
+            .background(rowColor)
             .defaultMinSize(minHeight = 72.dp)
             .clickable(interactionSource = interaction, indication = LocalIndication.current) { state.openItem(item.id, "row") }
             .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),

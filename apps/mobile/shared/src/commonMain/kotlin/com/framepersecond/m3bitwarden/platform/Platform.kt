@@ -59,6 +59,9 @@ expect object PlatformPrefs {
 /** Opens a website in the system browser. */
 expect fun openUrl(url: String)
 
+/** Samsung devices run One UI: tablets get its side panel and shapes instead of plain Material 3. */
+expect val isOneUiDevice: Boolean
+
 /** Opens the system share sheet for [text] (e.g. a secure link). */
 expect fun shareText(text: String)
 

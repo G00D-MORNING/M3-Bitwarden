@@ -46,10 +46,47 @@ struct GlassChrome: View {
 
     private let spring = Animation.spring(response: 0.42, dampingFraction: 0.78)
 
+    /// Where the bars go: phone-style at the bottom, a top tab bar on iPads in portrait, a
+    /// floating sidebar on iPads in landscape (M3 window classes: medium and up is a tablet).
+    enum Layout: Equatable { case phone, topBar, sidebar }
+
+    private static func layout(width: CGFloat) -> Layout {
+        if width < 600 { return .phone }
+        return width < 1000 ? .topBar : .sidebar
+    }
+
+    static let sidebarWidth: CGFloat = 268
+    static let sidebarMargin: CGFloat = 12
+    static let topBarHeight: CGFloat = 64
+
     var body: some View {
+        GeometryReader { geo in
+            let layout = Self.layout(width: geo.size.width)
+            Group {
+                switch layout {
+                case .phone: phoneChrome
+                case .topBar: tabletChrome(sidebar: false)
+                case .sidebar: tabletChrome(sidebar: true)
+                }
+            }
+            .onAppear { report(layout) }
+            .onChange(of: layout) { _, new in report(new) }
+        }
+    }
+
+    /// Tells Compose how much room the tablet bars take, so its content stays clear of them.
+    private func report(_ layout: Layout) {
+        switch layout {
+        case .phone: NativeChrome.shared.setInsets(leading: 0, top: 0)
+        case .topBar: NativeChrome.shared.setInsets(leading: 0, top: Float(Self.topBarHeight))
+        case .sidebar: NativeChrome.shared.setInsets(leading: Float(Self.sidebarWidth + Self.sidebarMargin), top: 0)
+        }
+    }
+
+    private var phoneChrome: some View {
         let snap = model.snap
         let visible = snap.map { !$0.modal } ?? false
-        ZStack(alignment: .bottom) {
+        return ZStack(alignment: .bottom) {
             if menuOpen {
                 // Prototype: scrim at 28 %.
                 Color.black.opacity(0.28)
@@ -82,6 +119,160 @@ struct GlassChrome: View {
         .sensoryFeedback(.success, trigger: actionTaps)
     }
 
+    // MARK: iPad
+
+    /// iPadOS: tabs in a glass sidebar (landscape) or a glass bar on top (portrait); the item
+    /// toolbar stays at the bottom when an item opens full screen.
+    private func tabletChrome(sidebar: Bool) -> some View {
+        let snap = model.snap
+        let visible = snap.map { !$0.modal } ?? false
+        return ZStack {
+            if menuOpen {
+                Color.black.opacity(0.28).ignoresSafeArea().onTapGesture { closeMenu() }.transition(.opacity)
+            }
+            if let snap, visible {
+                if snap.onTabs {
+                    if sidebar {
+                        sidebarView(snap)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                            .transition(.move(edge: .leading).combined(with: .opacity))
+                    } else {
+                        topBar(snap)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                        if Int(snap.tab) == 0 {
+                            fabStack(snap.itemTypes)
+                                .padding(24)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        }
+                    }
+                } else if snap.primary != nil || !snap.actions.isEmpty {
+                    GlassEffectContainer(spacing: 8) { toolbar(snap) }
+                        .padding(.bottom, 6)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+        }
+        .ignoresSafeArea(.keyboard)
+        .animation(Self.tabMotion, value: snap)
+        .animation(spring, value: menuOpen)
+        .onChange(of: snap?.tab) { _, _ in closeMenu(animated: false) }
+        .sensoryFeedback(.selection, trigger: snap?.tab)
+        .sensoryFeedback(.success, trigger: actionTaps)
+    }
+
+    private func sidebarView(_ snap: ChromeSnapshot) -> some View {
+        let selected = Int(snap.tab)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Bitwarden").font(.system(size: 22, weight: .bold))
+                Spacer()
+                newItemMenu(snap.itemTypes)
+            }
+            .padding(.leading, 6)
+            .padding(.bottom, 12)
+            ForEach(tabs.indices, id: \.self) { i in
+                Button {
+                    NativeChrome.shared.selectTab(index: Int32(i))
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: i == selected ? tabs[i].selectedSymbol : tabs[i].symbol)
+                            .font(.system(size: 18, weight: .semibold))
+                            .frame(width: 26)
+                        Text(tabs[i].label).font(.system(size: 17, weight: i == selected ? .semibold : .regular))
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 44)
+                    .foregroundStyle(i == selected ? M3.onPrimary : M3.onSurface)
+                    .background {
+                        if i == selected {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(M3.primary)
+                                .matchedGeometryEffect(id: "side", in: glass)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tabs[i].label)
+                .accessibilityAddTraits(i == selected ? .isSelected : [])
+            }
+            Spacer()
+        }
+        .padding(.vertical, 16)
+        .padding(.horizontal, 12)
+        .frame(width: Self.sidebarWidth)
+        .frame(maxHeight: .infinity)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .padding([.leading, .vertical], Self.sidebarMargin)
+        .animation(Self.tabMotion, value: selected)
+    }
+
+    private func topBar(_ snap: ChromeSnapshot) -> some View {
+        let selected = Int(snap.tab)
+        return HStack(spacing: 2) {
+            ForEach(tabs.indices, id: \.self) { i in
+                Button {
+                    NativeChrome.shared.selectTab(index: Int32(i))
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: i == selected ? tabs[i].selectedSymbol : tabs[i].symbol)
+                            .font(.system(size: 16, weight: .semibold))
+                        Text(tabs[i].label).font(.system(size: 15, weight: .semibold))
+                    }
+                    .padding(.horizontal, 18)
+                    .frame(height: 44)
+                    .foregroundStyle(i == selected ? M3.primary : M3.onSurface)
+                    .background {
+                        if i == selected {
+                            Capsule().fill(M3.surface).shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+                                .matchedGeometryEffect(id: "top", in: glass)
+                        }
+                    }
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tabs[i].label)
+                .accessibilityAddTraits(i == selected ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .padding(.top, 8)
+        .animation(Self.tabMotion, value: selected)
+    }
+
+    /// The sidebar's new-item button: a system menu with the item types.
+    private func newItemMenu(_ items: [ChromeAction]) -> some View {
+        Menu {
+            ForEach(items, id: \.id) { item in
+                Button { NativeChrome.shared.createItem(id: item.id) } label: { Label(item.label, systemImage: item.symbol) }
+            }
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 18, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .foregroundStyle(M3.primary)
+                .background(M3.primary.opacity(0.12), in: Circle())
+        }
+        .accessibilityLabel("Neuer Eintrag")
+    }
+
+    /// FAB with its menu items flying out (shared by phone and iPad portrait).
+    private func fabStack(_ items: [ChromeAction]) -> some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            if menuMounted {
+                VStack(alignment: .trailing, spacing: 4) {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        menuItem(item, index: index, count: items.count)
+                    }
+                }
+            }
+            fab
+        }
+    }
+
     // MARK: Tabs
 
     private struct Tab {
@@ -104,17 +295,7 @@ struct GlassChrome: View {
         return VStack(alignment: .trailing, spacing: 12) {
             // The prototype's FAB menu sits above the tab bar at the right edge.
             if selected == 0 {
-                VStack(alignment: .trailing, spacing: 8) {
-                    if menuMounted {
-                        VStack(alignment: .trailing, spacing: 4) {
-                            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                                menuItem(item, index: index, count: items.count)
-                            }
-                        }
-                    }
-                    fab
-                }
-                .padding(.trailing, 0)
+                fabStack(items)
             }
             // Prototype: the bar spans the width, tabs evenly spread; scrolling shrinks it to the
             // selected tab.
