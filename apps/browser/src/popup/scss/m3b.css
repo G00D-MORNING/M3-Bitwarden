@@ -1,0 +1,389 @@
+/*
+ * M3 Bitwarden look for the extension popup: the colors, shapes and type of the M3 Bitwarden
+ * apps (Material 3 Expressive, see apps/mobile/shared/.../ui/theme/Theme.kt). Loaded after the
+ * component library's theme, so it only overrides tokens and a few component shapes.
+ */
+
+/* ---------- Colors: light (M3 scheme of the app) ---------- */
+:root,
+.theme_light {
+  --m3-primary: #175ddc;
+  --m3-on-primary: #ffffff;
+  --m3-primary-container: #dae2ff;
+  --m3-on-primary-container: #0a3a9a;
+  --m3-secondary-container: #dae2f9;
+  --m3-on-secondary-container: #3f4759;
+  --m3-surface: #faf8ff;
+  --m3-surface-lowest: #ffffff;
+  --m3-surface-low: #f4f3fa;
+  --m3-surface-container: #eeedf4;
+  --m3-surface-high: #e8e7ef;
+  --m3-surface-highest: #e2e2e9;
+  --m3-on-surface: #1a1b21;
+  --m3-on-surface-variant: #44474f;
+  --m3-outline: #757780;
+  --m3-outline-variant: #c5c6d0;
+  --m3-error: #ba1a1a;
+  --m3-error-container: #ffdad6;
+  --m3-row: var(--m3-surface);
+
+  --color-brand-050: #eef0ff;
+  --color-brand-100: #dae2ff;
+  --color-brand-200: #b2c5ff;
+  --color-brand-300: #8aa9ff;
+  --color-brand-400: #5f8bf5;
+  --color-brand-500: #3b74e8;
+  --color-brand-600: #2a68e2;
+  --color-brand-700: #175ddc;
+  --color-brand-700-rgb: 23, 93, 220;
+  --color-brand-800: #0a3a9a;
+  --color-brand-800-rgb: 10, 58, 154;
+  --color-brand-900: #002b74;
+  --color-brand-950: #001849;
+  --color-brand-950-rgb: 0, 24, 73;
+
+  --color-gray-050: #f4f3fa;
+  --color-gray-100: #eeedf4;
+  --color-gray-200: #e2e2e9;
+  --color-gray-300: #c5c6d0;
+  --color-gray-400: #8f9099;
+  --color-gray-500: #757780;
+  --color-gray-600: #44474f;
+  --color-gray-700: #2f3036;
+  --color-gray-800: #1e1f25;
+  --color-gray-900: #1a1b21;
+  --color-gray-950: #121318;
+
+  /* Page behind the cards is surfaceContainer, cards and rows are surface (as in the app). */
+  --color-bg-primary: var(--m3-surface-container);
+  --color-bg-secondary: var(--m3-surface);
+  --color-bg-tertiary: var(--m3-surface-container);
+  --color-bg-quaternary: var(--m3-surface-highest);
+  --color-bg-inactive: var(--m3-surface-high);
+  --color-fg-heading: var(--m3-on-surface);
+  --color-fg-body: var(--m3-on-surface);
+  --color-fg-body-subtle: var(--m3-on-surface-variant);
+
+  /* Legacy RGB tokens still used by sections, items and the header. */
+  --color-background: 250 248 255;
+  --color-background-alt: 238 237 244;
+  --color-background-alt2: 23 93 220;
+  --color-background-alt3: 10 58 154;
+  --color-background-alt4: 0 43 116;
+  --color-primary-100: 218 226 255;
+  --color-primary-300: 178 197 255;
+  --color-primary-600: 23 93 220;
+  --color-primary-700: 10 58 154;
+  --color-secondary-100: 226 226 233;
+  --color-secondary-300: 197 198 208;
+  --color-secondary-500: 117 119 128;
+  --color-secondary-600: 68 71 79;
+  --color-secondary-700: 47 48 54;
+  --color-text-main: 26 27 33;
+  --color-text-muted: 68 71 79;
+
+  --color-bg-nav: var(--m3-surface-container);
+  --color-fg-nav: var(--m3-primary);
+  --color-nav-fg-body: var(--m3-primary);
+  --color-nav-fg-heading: var(--m3-on-surface-variant);
+  --color-nav-fg-primary: var(--m3-on-surface);
+  --color-nav-border: transparent;
+  --color-nav-border-focus: var(--m3-primary);
+  --color-nav-bg-brand: var(--m3-surface-container);
+  --color-nav-bg-brand-soft: var(--m3-secondary-container);
+  --color-nav-bg-primary: var(--m3-surface-container);
+  --color-nav-bg-primary-strong: var(--m3-surface-high);
+  --color-nav-bg-primary-hover: rgb(0 0 0 / 0.06);
+  --color-nav-border-primary: transparent;
+  --m3-shape-card: 24px;
+  --m3-shape-row-outer: 20px;
+  --m3-shape-row-inner: 4px;
+  --font-sans:
+    "Roboto Flex", Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* ---------- Colors: dark ---------- */
+.theme_dark {
+  --m3-primary: #b2c5ff;
+  --m3-on-primary: #002b74;
+  --m3-primary-container: #0042a3;
+  --m3-on-primary-container: #dae2ff;
+  --m3-secondary-container: #3e4759;
+  --m3-on-secondary-container: #dae2f9;
+  --m3-surface: #121318;
+  --m3-surface-lowest: #0c0e13;
+  --m3-surface-low: #1a1b21;
+  --m3-surface-container: #1e1f25;
+  --m3-surface-high: #282a2f;
+  --m3-surface-highest: #33343a;
+  --m3-on-surface: #e2e2e9;
+  --m3-on-surface-variant: #c5c6d0;
+  --m3-outline: #8f9099;
+  --m3-outline-variant: #44474f;
+  --m3-error: #ffb4ab;
+  --m3-error-container: #93000a;
+  --m3-row: var(--m3-surface-container);
+
+  --color-brand-050: #001849;
+  --color-brand-100: #002b74;
+  --color-brand-200: #0042a3;
+  --color-brand-300: #2a68e2;
+  --color-brand-400: #b2c5ff;
+  --color-brand-500: #8aa9ff;
+  --color-brand-600: #b2c5ff;
+  --color-brand-700: #b2c5ff;
+  --color-brand-700-rgb: 178, 197, 255;
+  --color-brand-800: #dae2ff;
+  --color-brand-800-rgb: 218, 226, 255;
+  --color-brand-900: #dae2ff;
+  --color-brand-950: #eef0ff;
+  --color-brand-950-rgb: 238, 240, 255;
+
+  --color-gray-050: #e2e2e9;
+  --color-gray-100: #c5c6d0;
+  --color-gray-200: #c5c6d0;
+  --color-gray-300: #8f9099;
+  --color-gray-400: #8f9099;
+  --color-gray-500: #757780;
+  --color-gray-600: #44474f;
+  --color-gray-700: #33343a;
+  --color-gray-800: #282a2f;
+  --color-gray-900: #1e1f25;
+  --color-gray-950: #121318;
+
+  --color-bg-primary: var(--m3-surface);
+  --color-bg-secondary: var(--m3-surface-container);
+  --color-bg-tertiary: var(--m3-surface);
+  --color-bg-quaternary: var(--m3-surface-highest);
+  --color-bg-inactive: var(--m3-surface-high);
+  --color-bg-brand: var(--m3-primary);
+  --color-bg-brand-softer: var(--m3-primary-container);
+  --color-bg-brand-soft: var(--m3-primary-container);
+  --color-fg-heading: var(--m3-on-surface);
+  --color-fg-body: var(--m3-on-surface);
+  --color-fg-body-subtle: var(--m3-on-surface-variant);
+  --color-fg-contrast: var(--m3-on-primary);
+  --color-fg-brand: var(--m3-primary);
+  --color-fg-brand-strong: var(--m3-on-primary-container);
+  --color-fg-brand-soft: #8aa9ff;
+  --color-border-brand: var(--m3-primary);
+  --color-border-base: var(--m3-outline-variant);
+  --color-bg-nav: var(--m3-surface);
+  --color-fg-nav: var(--m3-primary);
+  --color-nav-fg-body: var(--m3-primary);
+  --color-nav-fg-heading: var(--m3-on-surface-variant);
+  --color-nav-fg-primary: var(--m3-on-surface);
+  --color-nav-border: transparent;
+  --color-nav-border-focus: var(--m3-primary);
+  --color-nav-bg-brand: var(--m3-surface);
+  --color-nav-bg-brand-soft: var(--m3-secondary-container);
+  --color-nav-bg-primary: var(--m3-surface);
+  --color-nav-bg-primary-strong: var(--m3-surface-high);
+  --color-nav-bg-primary-hover: rgb(0 0 0 / 0.06);
+  --color-nav-border-primary: transparent;
+
+  --color-background: 30 31 37;
+  --color-background-alt: 18 19 24;
+  --color-background-alt2: 0 66 163;
+  --color-background-alt3: 0 43 116;
+  --color-background-alt4: 0 24 73;
+  --color-primary-100: 0 66 163;
+  --color-primary-300: 138 169 255;
+  --color-primary-600: 178 197 255;
+  --color-primary-700: 218 226 255;
+  --color-secondary-100: 51 52 58;
+  --color-secondary-300: 68 71 79;
+  --color-secondary-500: 143 144 153;
+  --color-secondary-600: 197 198 208;
+  --color-secondary-700: 226 226 233;
+  --color-text-main: 226 226 233;
+  --color-text-muted: 197 198 208;
+}
+
+/* ---------- Shapes and type ---------- */
+html,
+body {
+  font-family: var(--font-sans) !important;
+  letter-spacing: 0.01em;
+}
+
+/* Buttons are pills; icon buttons are circles (M3 Expressive). */
+button[bitButton],
+a[bitButton] {
+  border-radius: 9999px !important;
+  font-weight: 600;
+}
+
+button[bitIconButton],
+a[bitIconButton] {
+  border-radius: 9999px !important;
+}
+
+/* Cards: rounded surfaces without outline, lifted off the container background like the app. */
+bit-card,
+bit-card-segmented,
+bit-section > .tw-rounded-lg {
+  border-radius: var(--m3-shape-card) !important;
+  background: var(--m3-row) !important;
+  border-color: transparent !important;
+}
+
+bit-section-header h2,
+bit-section-header h3,
+bit-section-header [bitTypography] {
+  color: var(--m3-primary) !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+}
+
+/* Grouped list rows as in the app: surface rows on the container background, 2px apart,
+   big corners at the ends of each group and small ones in between. */
+bit-item {
+  --bit-card-gap: 2px !important;
+  background: var(--m3-row) !important;
+  border: 0 !important;
+  border-radius: var(--m3-shape-row-inner) !important;
+}
+
+:not(bit-item) + bit-item,
+bit-item:first-child {
+  border-top-left-radius: var(--m3-shape-row-outer) !important;
+  border-top-right-radius: var(--m3-shape-row-outer) !important;
+}
+
+bit-item:has(+ :not(bit-item)),
+bit-item:last-child {
+  border-bottom-left-radius: var(--m3-shape-row-outer) !important;
+  border-bottom-right-radius: var(--m3-shape-row-outer) !important;
+}
+
+/* The virtual list reserves 64px per row: 62px row + 2px gap. */
+bit-item {
+  margin-top: 0 !important;
+  margin-bottom: 2px !important;
+  min-height: 62px;
+}
+
+bit-item + bit-item {
+  border-top-width: 0 !important;
+}
+
+bit-item:hover,
+bit-item:has(:focus-visible) {
+  background: color-mix(in srgb, var(--m3-row) 92%, var(--m3-primary)) !important;
+}
+
+/* Search: a filled pill like the app's search bar. */
+bit-search form {
+  border-radius: 9999px !important;
+  border-color: transparent !important;
+  background: var(--m3-surface-highest) !important;
+  min-height: 48px;
+}
+
+bit-search form:has(:focus-visible) {
+  border-color: var(--m3-primary) !important;
+}
+
+bit-search input {
+  background: transparent !important;
+}
+
+/* Inputs: rounded filled fields. */
+bit-form-field input,
+bit-form-field textarea,
+bit-form-field select,
+bit-form-field .tw-rounded-lg {
+  border-radius: 16px !important;
+}
+
+/* Dialogs and menus. */
+.cdk-overlay-pane bit-menu > div,
+.cdk-overlay-pane [role="menu"] {
+  border-radius: 16px !important;
+  overflow: hidden;
+}
+
+bit-dialog > section,
+bit-simple-dialog > div {
+  border-radius: 28px !important;
+}
+
+/* ---------- Bottom navigation: floating pill like the app's tab bar ---------- */
+bit-bottom-navigation footer {
+  background: var(--color-bg-primary) !important;
+  border: 0 !important;
+  padding: 6px 12px 12px;
+}
+
+bit-bottom-navigation nav ul {
+  background: var(--m3-surface-highest);
+  border-radius: 9999px;
+  padding: 6px !important;
+  gap: 4px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 4px 16px rgb(0 0 0 / 0.08);
+}
+
+bit-bottom-navigation li {
+  flex: 1 1 0;
+  transition: flex-grow 320ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+bit-bottom-navigation li:has(button[aria-current="page"]) {
+  flex-grow: 2.2;
+}
+
+bit-bottom-navigation li button {
+  border-radius: 9999px !important;
+  flex-direction: row !important;
+  justify-content: center;
+  gap: 8px !important;
+  min-height: 44px;
+  padding: 8px 12px !important;
+  color: var(--m3-on-surface-variant) !important;
+  background: transparent !important;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+bit-bottom-navigation li button span {
+  font-size: 14px !important;
+  font-weight: 600;
+}
+
+bit-bottom-navigation li button:not([aria-current="page"]) span {
+  display: none;
+}
+
+bit-bottom-navigation li button[aria-current="page"] {
+  background: var(--m3-secondary-container) !important;
+  color: var(--m3-on-secondary-container) !important;
+}
+
+bit-bottom-navigation li button:not([aria-current="page"]):hover {
+  background: rgb(0 0 0 / 0.05) !important;
+}
+
+/* ---------- Header: large title like the app ---------- */
+popup-header header h1,
+popup-header [bitTypography="h3"],
+popup-header [bitTypography="h4"] {
+  font-size: 24px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0;
+}
+
+popup-header header,
+popup-header header > div {
+  background: var(--color-bg-primary) !important;
+  border-color: transparent !important;
+}
+
+/* Floating "+" button: a squircle FAB like the app. */
+[slot="floating-action"] button,
+popup-page [slot="floating-action"] {
+  border-radius: 16px !important;
+}
